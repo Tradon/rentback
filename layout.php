@@ -36,6 +36,7 @@ function rb_seite_start(string $aktiv, string $titel, string $beschreibung = '',
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= htmlspecialchars($titel, ENT_QUOTES) ?> | rentback.sprys.de</title>
 <meta name="description" content="<?= htmlspecialchars($beschreibung, ENT_QUOTES) ?>">
+<link rel="canonical" href="https://rentback.sprys.de<?= htmlspecialchars($_SERVER['REQUEST_URI'] ?? '/', ENT_QUOTES) ?>">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
@@ -44,6 +45,37 @@ function rb_seite_start(string $aktiv, string $titel, string $beschreibung = '',
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#141a2e">
+<?php if ($aktiv === 'rechner'): ?>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "rentback – SOL zurückholen",
+  "url": "https://rentback.sprys.de/",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Web",
+  "inLanguage": "de",
+  "description": "Leere Token-Konten auf Solana schließen und die hinterlegte Speichermiete zurückholen. Kostenlose Vorschau, 10 % Gebühr nur bei Erfolg.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR",
+    "description": "Vorschau kostenlos; 10 % der zurückgeholten Speichermiete bei Erfolg."
+  }
+}
+</script>
+<?php else: ?>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Start", "item": "https://rentback.sprys.de/" },
+    { "@type": "ListItem", "position": 2, "name": "<?= htmlspecialchars($titel, ENT_QUOTES) ?>", "item": "https://rentback.sprys.de<?= htmlspecialchars($_SERVER['REQUEST_URI'] ?? '/', ENT_QUOTES) ?>" }
+  ]
+}
+</script>
+<?php endif; ?>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
