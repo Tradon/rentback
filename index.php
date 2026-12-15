@@ -49,6 +49,18 @@ rb_seite_start('rechner', 'SOL zurückholen – leere Token-Konten schließen',
 
     <div class="liste" id="liste"></div>
 
+    <div id="ueberschuss-box" hidden style="margin-top:18px">
+      <h2 style="text-align:left">Konten mit Überschuss (Token-2022)</h2>
+      <p class="klein" style="text-align:left">Seit September 2026 ist die Mindestmiete gesunken. Ältere
+         Token-2022-Konten halten mehr SOL, als nötig – der Überschuss lässt sich abheben, ohne das
+         Konto zu schließen.</p>
+      <div class="zeile"><span class="k">Konten mit Überschuss</span><span class="v" id="ueb-anzahl">–</span></div>
+      <div class="zeile"><span class="k">Überschuss gesamt</span><span class="gross" id="ueb-summe">–</span></div>
+      <p style="margin-top:12px">
+        <button class="btn zweit" id="ueberschuss-abheben" disabled>Überschuss abheben</button>
+      </p>
+    </div>
+
     <p style="margin-top:18px">
       <button class="btn" id="einsammeln" disabled>SOL einsammeln</button>
       <button class="btn zweit" id="neu" style="margin-left:8px">aktualisieren</button>
@@ -65,7 +77,7 @@ rb_seite_start('rechner', 'SOL zurückholen – leere Token-Konten schließen',
   </div>
 
 <script type="module">
-import { PublicKey, Transaction, SystemProgram } from 'https://esm.sh/@solana/web3.js@1.95.3';
+import { PublicKey, Transaction, SystemProgram, TransactionInstruction } from 'https://esm.sh/@solana/web3.js@1.95.3';
 import { createCloseAccountInstruction } from 'https://esm.sh/@solana/spl-token@0.4.9';
 import { transact } from 'https://esm.sh/@solana-mobile/mobile-wallet-adapter-protocol-web3js@2';
 
@@ -268,12 +280,69 @@ async function pruefen(erzwingen = false) {
       <td>${k.standard}</td><td style="text-align:right">${sol(k.lamports)}</td></tr>`;
   }
   t.innerHTML = html + '</tbody></table>';
+  const uebBox = document.getElementById('ueberschuss-box');
+  if (uebBox) {
+    const liste = a.ueberschuss || [];
+    if (liste.length) {
+      uebBox.hidden = false;
+      document.getElementById('ueb-anzahl').textContent = liste.length;
+      document.getElementById('ueb-summe').textContent = sol(a.ueberschuss_summe || 0);
+      document.getElementById('ueberschuss-abheben').disabled = false;
+    } else {
+      uebBox.hidden = true;
+    }
+  }
+
   document.getElementById('einsammeln').disabled = false;
   document.getElementById('einsammeln').title = '';
   zeige('');
 }
 
 document.getElementById('neu').addEventListener('click', () => { if (wallet) pruefen(true); });
+
+/* Überschuss abheben – WithdrawExcessLamports (nur Token-2022, Anweisung 38) */
+document.getElementById('ueberschuss-abheben')?.addEventListener('click', async () => {
+  if (!daten || !wallet) return;
+  const provider = walletAnbieter();
+  const btn = document.getElementById('ueberschuss-abheben');
+  btn.disabled = true;
+  const liste = daten.ueberschuss || [];
+  try {
+    let erledigt = 0;
+    for (let i = 0; i < liste.length; i += 15) {
+      const gruppe = liste.slice(i, i + 15);
+      const tx = new Transaction();
+      for (const k of gruppe) {
+        tx.add(new TransactionInstruction({
+          programId: new PublicKey(k.programm),
+          keys: [
+            { pubkey: new PublicKey(k.pubkey), isSigner: false, isWritable: true },
+            { pubkey: new PublicKey(wallet), isSigner: false, isWritable: true },
+            { pubkey: new PublicKey(wallet), isSigner: true, isWritable: false },
+          ],
+          data: Buffer.from([38]),
+        }));
+      }
+      const bh = await rpcAufruf('getLatestBlockhash', [{ commitment: 'finalized' }]);
+      tx.feePayer = new PublicKey(wallet);
+      tx.recentBlockhash = bh.value.blockhash;
+      tx.lastValidBlockHeight = bh.value.lastValidBlockHeight;
+      const signiert = mwaAktiv ? await mwaSignieren(tx) : await provider.signTransaction(tx);
+      const roh = signiert.serialize();
+      let binaer = '';
+      for (let j = 0; j < roh.length; j++) { binaer += String.fromCharCode(roh[j]); }
+      const sig = await rpcAufruf('sendTransaction', [btoa(binaer), { encoding: 'base64', skipPreflight: true, maxRetries: 5 }]);
+      await warteAufBestaetigung(sig);
+      erledigt += gruppe.length;
+      zeige('✅ Überschuss von ' + erledigt + ' Konten abgehoben', 'ok');
+    }
+    zeige('🎉 Fertig – Überschuss abgehoben.', 'ok');
+    await pruefen(true);
+  } catch (e) {
+    zeige('❌ ' + (e.message || e), 'fehler');
+    btn.disabled = false;
+  }
+});
 
 /* Vorschau ohne Verbindung: nur lesen */
 document.getElementById('pruefen-fremd')?.addEventListener('click', async () => {

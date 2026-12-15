@@ -133,6 +133,64 @@ if ($aktion === 'konten') {
         }
     }
 
+    // ---- Überschuss (Excess Rent) bestimmen ----
+    // Seit SIMD-0437 ist die Mindestmiete gesunken; alte Konten halten mehr, als nötig ist.
+    // Abheben geht nur bei Token-2022 (WithdrawExcessLamports), klassische SPL nur beim Schließen.
+    $ueberschuss = [];
+    if ($leer) {
+        $alle_konten = [];
+        foreach ($leer as $k) { $alle_konten[] = $k; }
+        // Zusätzlich Konten mit Guthaben prüfen (nur deren Überschuss ist interessant)
+        foreach ($programme as $pid2 => $label2) {
+            $r2 = rpc($key, 'getTokenAccountsByOwner', [$wallet, ['programId' => $pid2], ['encoding' => 'jsonParsed']]);
+            if (!$r2 || !isset($r2['result']['value'])) { continue; }
+            foreach ($r2['result']['value'] as $konto) {
+                $info = $konto['account']['data']['parsed']['info'] ?? null;
+                if (!$info) { continue; }
+                $menge = (float)($info['tokenAmount']['uiAmount'] ?? 0);
+                if ($menge <= 0) { continue; }               // leere Konten sind oben schon erfasst
+                $alle_konten[] = [
+                    'pubkey' => $konto['pubkey'], 'mint' => (string)$info['mint'],
+                    'lamports' => (int)$konto['account']['lamports'],
+                    'programm' => $pid2, 'standard' => $label2, 'menge' => $menge,
+                ];
+            }
+        }
+
+        // Kontogroessen holen (Stapel von 100)
+        $groessen = [];
+        foreach (array_chunk(array_column($alle_konten, 'pubkey'), 100) as $stapel) {
+            $ant = rpc($key, 'getMultipleAccounts', [$stapel, ['encoding' => 'base64']]);
+            if (!$ant || !isset($ant['result']['value'])) { continue; }
+            foreach ($ant['result']['value'] as $i => $acc) {
+                if ($acc && isset($acc['data'][0])) { $groessen[$stapel[$i]] = intdiv(strlen((string)$acc['data'][0]) * 3, 4); }
+            }
+        }
+
+        // Mindestmiete je Groesse (mit kleinem Datei-Cache)
+        $cache_datei = (dirname(RB_DB) . '/cache/rent_min.json');
+        $miete = is_readable($cache_datei) ? (json_decode((string)@file_get_contents($cache_datei), true) ?: []) : [];
+        foreach (array_unique(array_values($groessen)) as $g) {
+            if (isset($miete[$g])) { continue; }
+            $rm = rpc($key, 'getMinimumBalanceForRentExemption', [$g]);
+            if ($rm && isset($rm['result'])) { $miete[$g] = (int)$rm['result']; }
+        }
+        @mkdir(dirname($cache_datei), 0775, true);
+        @file_put_contents($cache_datei, json_encode($miete), LOCK_EX);
+
+        foreach ($alle_konten as $k) {
+            $g = $groessen[$k['pubkey']] ?? null;
+            if ($g === null || !isset($miete[$g])) { continue; }
+            $ueber = $k['lamports'] - $miete[$g];
+            if ($ueber > 5000 && $k['standard'] === 'Token-2022') {
+                $k['ueberschuss'] = $ueber;
+                $k['menge'] = $k['menge'] ?? 0;
+                $ueberschuss[] = $k;
+            }
+        }
+        usort($ueberschuss, fn($a, $b) => $b['ueberschuss'] <=> $a['ueberschuss']);
+    }
+
     usort($leer, fn($a, $b) => $b['lamports'] <=> $a['lamports']);
 
     try {
@@ -149,6 +207,8 @@ if ($aktion === 'konten') {
         'geprueft'  => $anzahl,
         'lamports'  => $gesamt,
         'sol'       => $gesamt / 1e9,
+        'ueberschuss' => $ueberschuss,
+        'ueberschuss_summe' => array_sum(array_column($ueberschuss, 'ueberschuss')),
         'treasury'  => $TREASURY,
         'gebuehr'   => $GEBUEHR,
     ]);

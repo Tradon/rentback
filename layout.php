@@ -1,7 +1,7 @@
 <?php
 // ============================================================
 // layout.php – gemeinsames Gerüst für alle rentback-Seiten
-// Reiterleiste, Karte, Fußzeile. Tradon, 11.12.2026
+// Reiterleiste, Karte, Fußzeile. Heinrich, 11.12.2026
 // ============================================================
 declare(strict_types=1);
 

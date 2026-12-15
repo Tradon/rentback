@@ -23,6 +23,10 @@ rb_seite_start('gebuehren', 'Gebühren – wie viel kostet das Aufräumen?',
     <li>Die Netzwerkgebühr der Blockchain (wenige Tausendstel SOL) zahlst du zusätzlich als Signierender.</li>
   </ul>
 
+  <h2>Was kostet das Abheben von Überschuss?</h2>
+  <p>Derzeit nichts – die 10 % gelten nur für das Schließen leerer Konten. Das Abheben von Überschuss
+     (nur Token-2022) ist kostenlos; es fallen lediglich die Netzwerkgebühren der Blockchain an.</p>
+
   <h2>Warum überhaupt eine Gebühr?</h2>
   <p>Der Dienst braucht einen RPC-Anbieter, einen Server und Pflege. Die Gebühr ist bewusst einfach:
      ein Satz, zehn Prozent, nur bei Erfolg – ohne Staffelungen und ohne Kleingedrucktes.</p>

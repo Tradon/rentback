@@ -1,7 +1,7 @@
 <?php
 // ============================================================
 // rentback.sprys.de/datenschutz – Datenschutzerklärung für den Dienst
-// Tradon, 07.12.2026
+// Heinrich, 07.12.2026
 // ============================================================
 declare(strict_types=1);
 ?>

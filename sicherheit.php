@@ -16,6 +16,14 @@ rb_seite_start('sicherheit', 'Sicherheit – was wir können und was nicht',
   <div class="zeile"><span class="k">Gelder bewegen sich</span><span class="v">erst nach deiner Signatur</span></div>
   <div class="zeile"><span class="k">Gebühr</span><span class="v">nur bei Erfolg, vorher sichtbar</span></div>
 
+  <h2>Zwei Arten, SOL zurückzuholen</h2>
+  <p><strong>1. Leere Konten schließen</strong> – die Kaution (rund 0,00149 SOL je Konto) fließt
+     vollständig an dich zurück.</p>
+  <p><strong>2. Überschuss abheben („Excess Rent")</strong> – seit September 2026 ist die Mindestmiete
+     gesunken. Ältere Token-2022-Konten halten deshalb mehr SOL, als sie brauchen; der Überschuss lässt
+     sich abheben, <em>ohne</em> das Konto zu schließen. Bei klassischen SPL-Konten gibt es diese
+     Anweisung nicht – dort kommt der Überschuss nur beim Schließen zurück.</p>
+
   <h2>Was die Transaktion enthält</h2>
   <ul>
     <li>Für jedes leere Konto eine Anweisung „Konto schließen" – die Kaution geht an <strong>dich</strong>.</li>
