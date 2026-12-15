@@ -1,0 +1,6 @@
+config.php
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.key
