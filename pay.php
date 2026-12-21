@@ -34,6 +34,22 @@ rb_seite_start('zahlung', 'Zahlungslink für .sns-Namen',
     </p>
   </div>
 
+  <div style="text-align:left;margin-top:26px">
+    <h2 style="font-size:.95rem">Was ist ein .sns-Name?</h2>
+    <p class="klein" style="line-height:1.65">
+      Ein <strong>.sns-Name</strong> ist eine menschenlesbare Adresse im Solana-Netz – etwa
+      <span class="mono">sprys.sns</span> oder <span class="mono">rentback.sprys.sns</span>.
+      Statt einer langen Wallet-Adresse wie <span class="mono">2k45g7sX…3BaA</span> kann man den Namen
+      in Wallets und Börsen angeben; er zeigt auf die dahinterliegende Wallet.
+      Die Namen gehören zum Solana Name Service (SNS) und sind einmalig käuflich – keine Miete.
+    </p>
+    <p class="klein" style="line-height:1.65">
+      Viele Wallets lösen Namen beim Senden inzwischen auf, manche (noch) nicht. Dieser Link umgeht das:
+      hier wird der Name auf dem Server aufgelöst und die fertige Zahlung mit der richtigen Wallet
+      übergeben – funktioniert deshalb in jeder Wallet.
+    </p>
+  </div>
+
   <div id="pay-ergebnis" hidden>
     <hr>
     <div style="text-align:left">
