@@ -45,7 +45,13 @@ rb_seite_start('zahlung', 'Zahlungslink für .sns-Namen',
       <a class="btn" id="pay-open" href="#" style="text-decoration:none;display:inline-block;color:#fff">In Wallet öffnen</a>
       <button class="btn zweit" id="pay-copy" type="button" style="margin-left:8px">Link kopieren</button>
     </p>
+    <p class="klein" id="pay-open-hinweis" hidden style="margin-top:8px">
+      Der „In Wallet öffnen"-Knopf funktioniert nur auf dem Handy oder in der Wallet-App.
+      Am Rechner: QR-Code scannen oder den Link kopieren.
+    </p>
     <p class="klein" id="pay-link" style="word-break:break-all;margin-top:10px"></p>
+    <p class="klein" style="margin-top:10px">Blink-Link (für Wallets mit Actions-Unterstützung):
+      <a id="pay-blink" href="#" style="word-break:break-all"></a></p>
   </div>
   <div class="meldung" id="sns-status"></div>
 
@@ -85,6 +91,11 @@ btn.addEventListener('click', async () => {
     document.getElementById('pay-adresse').textContent = adresse;
     document.getElementById('pay-open').href = uri;
     document.getElementById('pay-link').textContent = uri;
+    const blink = location.origin + '/action.php?name=' + encodeURIComponent(name) +
+      (betrag && Number(betrag) > 0 ? '&amount=' + Number(betrag) : '');
+    const blinkA = document.getElementById('pay-blink');
+    blinkA.href = blink;
+    blinkA.textContent = blink;
 
     const qr = qrcode(0, 'M');
     qr.addData(uri);
@@ -92,6 +103,19 @@ btn.addEventListener('click', async () => {
     document.getElementById('pay-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0 });
 
     document.getElementById('pay-ergebnis').hidden = false;
+
+    // solana:-Links öffnen nur auf dem Handy bzw. in Wallet-Browsern.
+    // Am Rechner: QR scannen oder Link kopieren – Button ausblenden.
+    const istMobil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const openBtn = document.getElementById('pay-open');
+    const hinweis = document.getElementById('pay-open-hinweis');
+    if (!istMobil) {
+      openBtn.style.display = 'none';
+      if (hinweis) { hinweis.hidden = false; }
+    } else {
+      openBtn.style.display = '';
+      if (hinweis) { hinweis.hidden = true; }
+    }
     zeige('');
   } catch (e) {
     zeige('❌ Name konnte nicht aufgelöst werden: ' + (e.message || e), 'fehler');

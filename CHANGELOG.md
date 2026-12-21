@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an rentback.
 
+## v1.3.0 – 21.12.2026
+
+- **Solana Action (Blink)** für .sns-Zahlungen: `action.php` (GET = Metadaten, POST = Transaktion),
+  `actions.json`, Anbindung an den lokalen Dienst (Port 8799).
+- „In Wallet öffnen"-Knopf nur noch auf Mobilgeräten sichtbar (Desktop: QR/Link).
+- Blink-Link auf der Zahlungsseite.
+
 ## v1.2.0 – 21.12.2026
 
 - **Zahlungslink** (`/pay.php`): `.sns`-Namen auflösen, QR-Code und Solana-Pay-Link erzeugen –

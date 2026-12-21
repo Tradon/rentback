@@ -1,0 +1,8 @@
+{
+  "rules": [
+    {
+      "pathPattern": "/action**",
+      "apiPath": "https://rentback.sprys.de/action.php"
+    }
+  ]
+}
