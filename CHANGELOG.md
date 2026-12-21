@@ -1,0 +1,26 @@
+# Changelog
+
+Alle nennenswerten Änderungen an rentback.
+
+## v1.2.0 – 21.12.2026
+
+- **Zahlungslink** (`/pay.php`): `.sns`-Namen auflösen, QR-Code und Solana-Pay-Link erzeugen –
+  funktioniert auch in Wallets, die `.sns` beim Senden nicht auflösen.
+- Neuer Reiter **Zahlung**.
+- Auflösung über lokalen Dienst (`sns-resolve`, Port 8799) mit Helius-RPC; PHP-API-Aktion `resolve`.
+- Sitemap um `/pay.php` erweitert.
+
+## v1.1.0 – 15.12.2026
+
+- **Überschuss abheben (Excess Rent)** für Token-2022-Konten (`WithdrawExcessLamports`, seit SIMD-0437).
+  Klassische SPL-Konten: Überschuss nur über das Schließen.
+- SEO: `robots.txt`, `sitemap.xml`, Canonical, JSON-LD (`WebApplication`, `BreadcrumbList`).
+- GitHub: Discussions + Issues aktiviert; Namen im Code vereinheitlicht (Tradon).
+
+## v1.0.0 – 06.12.2026
+
+- Erste Fassung: leere Token-Konten (SPL + Token-2022) finden und schließen.
+- Vorschau ohne Wallet-Verbindung, Verbindung per Phantom/Solflare/Android(MWA).
+- Servicegebühr 10 % nur bei Erfolg, in derselben Transaktion.
+- Statistik, öffentliche Historie, Sicherheits-, Gebühren- und FAQ-Seite, Datenschutz.
+- Ratenbegrenzung: 10 Konten-Abfragen pro IP und Stunde.

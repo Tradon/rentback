@@ -12,6 +12,7 @@ $REITER = [
     'gebuehren'  => ['Gebühren',   '/gebuehren.php'],
     'faq'        => ['FAQ',        '/faq.php'],
     'historie'   => ['Historie',   '/historie.php'],
+    'zahlung'    => ['Zahlung',    '/pay.php'],
     'sprache'    => ['DE/EN',      '#'],
 ];
 

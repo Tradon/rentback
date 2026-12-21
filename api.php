@@ -215,6 +215,26 @@ if ($aktion === 'konten') {
     exit;
 }
 
+
+/* .sns-Namen auflösen (über Node-Helfer mit Helius-RPC, server-seitig) */
+if ($aktion === 'resolve') {
+    $name = strtolower(trim((string)($_POST['name'] ?? $_GET['name'] ?? '')));
+    if (!preg_match('/^[a-z0-9][a-z0-9.-]*\.(sns|sol)$/', $name)) {
+        echo json_encode(['ok' => false, 'fehler' => 'Ungültiger .sns-Name.']);
+        exit;
+    }
+    // Auflösung über den lokalen Node-Dienst (shell_exec ist im PHP-FPM gesperrt)
+    $ctx = stream_context_create(['http' => ['timeout' => 20]]);
+    $aus = @file_get_contents('http://127.0.0.1:8799/resolve?name=' . rawurlencode($name), false, $ctx);
+    $d = json_decode((string)$aus, true);
+    if (!is_array($d)) {
+        echo json_encode(['ok' => false, 'fehler' => 'Auflösung fehlgeschlagen.']);
+        exit;
+    }
+    echo json_encode($d);
+    exit;
+}
+
 /* RPC-Proxy: nur diese Methoden werden durchgelassen (Schlüssel bleibt auf dem Server) */
 if ($aktion === 'rpc') {
     $methode = (string)($_POST['methode'] ?? '');
