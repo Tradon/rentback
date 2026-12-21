@@ -29,6 +29,13 @@ rb_seite_start('zahlung', 'Zahlungslink für .sns-Namen',
                     border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);
                     color:#e8eaf2;font-size:.92rem">
     </div>
+    <div style="margin-top:10px">
+      <span class="klein" style="display:block;margin-bottom:6px">Schnellwahl (SOL):</span>
+      <button class="btn zweit" type="button" data-betrag="0.01" style="padding:8px 14px;margin-right:6px">0,01</button>
+      <button class="btn zweit" type="button" data-betrag="0.05" style="padding:8px 14px;margin-right:6px">0,05</button>
+      <button class="btn zweit" type="button" data-betrag="0.1" style="padding:8px 14px;margin-right:6px">0,1</button>
+      <button class="btn zweit" type="button" data-betrag="0.5" style="padding:8px 14px">0,5</button>
+    </div>
     <p style="margin-top:16px">
       <button class="btn" id="sns-aufloesen">Link erzeugen</button>
     </p>
@@ -58,7 +65,8 @@ rb_seite_start('zahlung', 'Zahlungslink für .sns-Namen',
     </div>
     <div id="pay-qr" style="margin:18px auto;display:inline-block;background:#fff;padding:10px;border-radius:12px"></div>
     <p>
-      <a class="btn" id="pay-open" href="#" style="text-decoration:none;display:inline-block;color:#fff">In Wallet öffnen</a>
+      <button class="btn" id="pay-wallet" type="button">Mit Wallet zahlen</button>
+      <a class="btn zweit" id="pay-open" href="#" style="text-decoration:none;display:inline-block;color:#fff">In Wallet öffnen</a>
       <button class="btn zweit" id="pay-copy" type="button" style="margin-left:8px">Link kopieren</button>
     </p>
     <p class="klein" id="pay-open-hinweis" hidden style="margin-top:8px">
@@ -132,6 +140,67 @@ btn.addEventListener('click', async () => {
     zeige('❌ Name konnte nicht aufgelöst werden: ' + (e.message || e), 'fehler');
   } finally {
     btn.disabled = false;
+  }
+});
+
+/* Betrag-Schnellwahl */
+document.querySelectorAll('[data-betrag]').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.getElementById('sns-betrag').value = b.dataset.betrag.replace('.', ',');
+  });
+});
+
+/* RPC über die eigene API (Schlüssel bleibt auf dem Server) */
+async function rpcAufruf(methode, params) {
+  const body = new URLSearchParams({ aktion: 'rpc', methode, params: JSON.stringify(params) });
+  const r = await fetch('api.php', { method: 'POST', body });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.fehler || 'RPC-Fehler');
+  if (d.antwort.error) throw new Error(d.antwort.error.message || 'RPC-Fehler');
+  return d.antwort.result;
+}
+
+/* Mit verbundener Wallet zahlen (Desktop mit Erweiterung + Wallet-Browser) */
+document.getElementById('pay-wallet').addEventListener('click', async () => {
+  const provider = window.phantom?.solana || window.solflare || window.solana;
+  if (!provider) {
+    zeige('Keine Wallet gefunden – bitte Phantom oder Solflare installieren oder den Link auf dem Handy öffnen.', 'fehler');
+    return;
+  }
+  const betrag = Number((document.getElementById('sns-betrag').value || '0').replace(',', '.'));
+  if (!betrag || betrag <= 0) {
+    zeige('Bitte zuerst einen Betrag in SOL eingeben.', 'fehler');
+    return;
+  }
+  const adresseText = document.getElementById('pay-adresse').textContent.trim();
+  if (!adresseText || adresseText === '–') {
+    zeige('Bitte zuerst den Namen auflösen (Link erzeugen).', 'fehler');
+    return;
+  }
+  try {
+    zeige('Wallet wird geöffnet …');
+    await provider.connect();
+    const zahler = provider.publicKey.toString();
+
+    const { PublicKey, Transaction, SystemProgram } = await import('https://esm.sh/@solana/web3.js@1.95.3');
+    const tx = new Transaction().add(SystemProgram.transfer({
+      fromPubkey: new PublicKey(zahler),
+      toPubkey: new PublicKey(adresseText),
+      lamports: Math.round(betrag * 1e9),
+    }));
+    const bh = await rpcAufruf('getLatestBlockhash', [{ commitment: 'finalized' }]);
+    tx.feePayer = new PublicKey(zahler);
+    tx.recentBlockhash = bh.value.blockhash;
+
+    zeige('Bitte in der Wallet bestätigen …');
+    const signiert = await provider.signTransaction(tx);
+    const roh = signiert.serialize();
+    let binaer = '';
+    for (let i = 0; i < roh.length; i++) { binaer += String.fromCharCode(roh[i]); }
+    const sig = await rpcAufruf('sendTransaction', [btoa(binaer), { encoding: 'base64', skipPreflight: true, maxRetries: 5 }]);
+    zeige('✅ Zahlung gesendet: ' + sig.slice(0, 16) + '…', 'ok');
+  } catch (e) {
+    zeige('❌ ' + (e.message || e), 'fehler');
   }
 });
 

@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an rentback.
 
+## v1.4.0 – 21.12.2026
+
+- **„Mit Wallet zahlen"** auf der Zahlungsseite: Betrag wählen, Wallet verbindet sich und signiert die
+  Überweisung direkt im Browser (Desktop-Erweiterung und Wallet-Browser).
+- Betrag-Schnellwahl (0,01 / 0,05 / 0,1 / 0,5 SOL).
+- „In Wallet öffnen" nur noch auf Mobilgeräten sichtbar; am Rechner Hinweis auf QR/Link.
+
 ## v1.3.0 – 21.12.2026
 
 - **Solana Action (Blink)** für .sns-Zahlungen: `action.php` (GET = Metadaten, POST = Transaktion),
