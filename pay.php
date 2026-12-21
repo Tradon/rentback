@@ -65,6 +65,7 @@ rb_seite_start('zahlung', 'Zahlungslink für .sns-Namen',
     </div>
     <div id="pay-qr" style="margin:18px auto;display:inline-block;background:#fff;padding:10px;border-radius:12px"></div>
     <p>
+      <select id="pay-wallet-wahl" class="dunkel-select" hidden></select>
       <button class="btn" id="pay-wallet" type="button">Mit Wallet zahlen</button>
       <a class="btn zweit" id="pay-open" href="#" style="text-decoration:none;display:inline-block;color:#fff">In Wallet öffnen</a>
       <button class="btn zweit" id="pay-copy" type="button" style="margin-left:8px">Link kopieren</button>
@@ -160,9 +161,31 @@ async function rpcAufruf(methode, params) {
   return d.antwort.result;
 }
 
+/* Verfügbare Wallets erkennen und zur Wahl stellen */
+function walletListe() {
+  const liste = [];
+  if (window.phantom?.solana) { liste.push(['Phantom', window.phantom.solana]); }
+  if (window.solflare) { liste.push(['Solflare', window.solflare]); }
+  if (window.solana && window.solana !== window.phantom?.solana) { liste.push(['Wallet', window.solana]); }
+  return liste;
+}
+(function () {
+  const wahl = document.getElementById('pay-wallet-wahl');
+  const liste = walletListe();
+  if (liste.length < 2) { return; }
+  liste.forEach(([name], i) => {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = name;
+    wahl.appendChild(o);
+  });
+  wahl.hidden = false;
+})();
+
 /* Mit verbundener Wallet zahlen (Desktop mit Erweiterung + Wallet-Browser) */
 document.getElementById('pay-wallet').addEventListener('click', async () => {
-  const provider = window.phantom?.solana || window.solflare || window.solana;
+  const liste = walletListe();
+  const wahl = document.getElementById('pay-wallet-wahl');
+  const provider = (liste.length && !wahl.hidden) ? liste[Number(wahl.value)][1] : (liste[0] ? liste[0][1] : null);
   if (!provider) {
     zeige('Keine Wallet gefunden – bitte Phantom oder Solflare installieren oder den Link auf dem Handy öffnen.', 'fehler');
     return;
@@ -220,4 +243,11 @@ document.getElementById('pay-copy').addEventListener('click', async () => {
   document.getElementById('sns-aufloesen').click();
 })();
 </script>
+<style>
+/* Dunkle Auswahl, damit das Aufklappmenü nicht weiß aufblitzt (Tradon, 21.12.2026) */
+select.dunkel-select{color-scheme:dark;padding:12px 10px;border-radius:12px;
+  background:rgba(255,255,255,.06);color:#e8eaf2;border:1px solid rgba(255,255,255,.18);margin-right:6px}
+select.dunkel-select option{background:#1b2440;color:#e8eaf2}
+select.dunkel-select:focus{outline:none;border-color:rgba(255,217,138,.45)}
+</style>
 <?php rb_seite_ende(); ?>
