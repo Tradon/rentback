@@ -50,8 +50,7 @@ rb_seite_start('zahlung', 'Zahlungslink für .sns-Namen',
       Am Rechner: QR-Code scannen oder den Link kopieren.
     </p>
     <p class="klein" id="pay-link" style="word-break:break-all;margin-top:10px"></p>
-    <p class="klein" style="margin-top:10px">Blink-Link (für Wallets mit Actions-Unterstützung):
-      <a id="pay-blink" href="#" style="word-break:break-all"></a></p>
+
   </div>
   <div class="meldung" id="sns-status"></div>
 
@@ -91,11 +90,7 @@ btn.addEventListener('click', async () => {
     document.getElementById('pay-adresse').textContent = adresse;
     document.getElementById('pay-open').href = uri;
     document.getElementById('pay-link').textContent = uri;
-    const blink = location.origin + '/action.php?name=' + encodeURIComponent(name) +
-      (betrag && Number(betrag) > 0 ? '&amount=' + Number(betrag) : '');
-    const blinkA = document.getElementById('pay-blink');
-    blinkA.href = blink;
-    blinkA.textContent = blink;
+
 
     const qr = qrcode(0, 'M');
     qr.addData(uri);
