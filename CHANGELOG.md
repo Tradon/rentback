@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an rentback.
 
+## v1.5.0 – 21.12.2026
+
+- Zahlungsseite akzeptiert jetzt auch **Wallet-Adressen** (nicht nur .sns-Namen) –
+  damit ein allgemeiner Solana-Zahlungslink-Generator.
+- Dunkle Wallet-Auswahl (Phantom/Solflare), „Mit Wallet zahlen" auf Mobilgeräten ohne
+  Erweiterung ausgeblendet.
+
 ## v1.4.0 – 21.12.2026
 
 - **„Mit Wallet zahlen"** auf der Zahlungsseite: Betrag wählen, Wallet verbindet sich und signiert die

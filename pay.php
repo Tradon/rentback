@@ -10,14 +10,14 @@ rb_seite_start('zahlung', 'Zahlungslink für .sns-Namen',
   'Zahlungslinks für .sns-Namen: Name auflösen, QR-Code und Link für Phantom, Solflare und andere Wallets erzeugen.');
 ?>
   <h1 class="gold-titel">Zahlungslink</h1>
-  <p class="lead">Gib einen .sns-Namen ein – wir lösen ihn auf die richtige Wallet auf und bauen
+  <p class="lead">Gib einen .sns-Namen oder eine Wallet-Adresse ein – wir machen daraus einen Zahlungslink und bauen
      einen Link, der in jeder Wallet funktioniert (auch dort, wo der Name beim Senden noch nicht
      aufgelöst wird).</p>
 
   <div style="text-align:left">
     <div class="zeile" style="border:0;padding:0;display:block">
-      <label for="sns-name" class="klein" style="display:block;margin-bottom:6px">.sns-Name</label>
-      <input id="sns-name" type="text" placeholder="rentback.sprys.sns" value="rentback.sprys.sns"
+      <label for="sns-name" class="klein" style="display:block;margin-bottom:6px">.sns-Name oder Wallet-Adresse</label>
+      <input id="sns-name" type="text" placeholder="rentback.sprys.sns oder 2k45…3BaA" value="rentback.sprys.sns"
              style="width:100%;max-width:420px;padding:12px 14px;border-radius:12px;
                     border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);
                     color:#e8eaf2;font-size:.92rem;font-family:ui-monospace,Menlo,monospace">
@@ -87,22 +87,30 @@ const btn = document.getElementById('sns-aufloesen');
 function zeige(t, k) { statusEl.textContent = t; statusEl.className = 'meldung ' + (k || ''); }
 
 btn.addEventListener('click', async () => {
-  const name = document.getElementById('sns-name').value.trim().toLowerCase();
+  const eingabe = document.getElementById('sns-name').value.trim();
   const betrag = document.getElementById('sns-betrag').value.trim().replace(',', '.');
-  if (!/^[a-z0-9][a-z0-9.-]*\.(sns|sol)$/.test(name)) {
-    zeige('Bitte einen Namen wie rentback.sprys.sns eingeben.', 'fehler');
+  const istName = /^[a-z0-9][a-z0-9.-]*\.(sns|sol)$/.test(eingabe.toLowerCase());
+  const istAdresse = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(eingabe);
+  if (!istName && !istAdresse) {
+    zeige('Bitte einen .sns-Namen (z. B. rentback.sprys.sns) oder eine Wallet-Adresse eingeben.', 'fehler');
     return;
   }
+  const name = istName ? eingabe.toLowerCase() : eingabe;
   btn.disabled = true;
-  zeige('Name wird aufgelöst …');
   try {
-    const antwort = await fetch('api.php', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ aktion: 'resolve', name }),
-    }).then((r) => r.json());
-    if (!antwort.ok) { throw new Error(antwort.fehler || 'Name nicht gefunden'); }
-    const adresse = antwort.adresse;
+    let adresse;
+    if (istAdresse) {
+      adresse = eingabe;
+    } else {
+      zeige('Name wird aufgelöst …');
+      const antwort = await fetch('api.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ aktion: 'resolve', name }),
+      }).then((r) => r.json());
+      if (!antwort.ok) { throw new Error(antwort.fehler || 'Name nicht gefunden'); }
+      adresse = antwort.adresse;
+    }
 
     let uri = 'solana:' + adresse;
     const params = [];
