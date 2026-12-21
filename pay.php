@@ -172,6 +172,14 @@ function walletListe() {
 (function () {
   const wahl = document.getElementById('pay-wallet-wahl');
   const liste = walletListe();
+
+  // Auf dem Handy (normaler Browser) gibt es keine Erweiterung – dort ist
+  // "In Wallet öffnen" der richtige Weg. Den Wallet-Button deshalb ausblenden.
+  const istMobil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (!liste.length && istMobil) {
+    document.getElementById('pay-wallet').style.display = 'none';
+    return;
+  }
   if (liste.length < 2) { return; }
   liste.forEach(([name], i) => {
     const o = document.createElement('option');
