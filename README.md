@@ -17,6 +17,7 @@ Betrieben unter **https://rentback.sprys.de**
 |---|---|
 | ✅ Liest Token-Konten (SPL und Token-2022) über RPC | ❌ Verwaltet keine Coins |
 | ✅ Schließt **leere** Konten nach Signatur des Eigentümers | ❌ Kann keine Token übertragen |
+| ✅ Verbrennt **ausgewählte** Token mit Guthaben (einzeln, nur nach Bestätigung) | ❌ Verbrennt nichts automatisch |
 | ✅ Zeigt Betrag, Gebühr und Netto **vor** dem Signieren | ❌ Fragt niemals Seed-Phrase oder privaten Schlüssel ab |
 | ✅ Protokolliert Abschlüsse nachvollziehbar (Transaktionssignatur) | ❌ Schließt keine Konten mit Guthaben |
 
@@ -34,6 +35,7 @@ sicherheit.php   Sicherheitsseite
 gebuehren.php    Gebühren und Beispielrechnung
 faq.php          häufige Fragen (Klappmenüs)
 historie.php     öffentliche Liste der Abschlüsse
+nfts.php         NFTs mit Kaution, Sammlungsschutz, cNFT-Zählung
 datenschutz.php  Datenschutzerklärung
 api.php          Backend: RPC-Abfragen, Statistik, Ratenbegrenzung
 config.sample.php  Vorlage für die Konfiguration

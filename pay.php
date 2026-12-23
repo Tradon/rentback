@@ -2,7 +2,7 @@
 // ============================================================
 // pay.php – Zahlungslink für .sns-Namen (rentback.sprys.de)
 // Löst einen .sns-Namen auf und baut einen Solana-Pay-Link
-// Heinrich / Tradon, 21.12.2026
+// Tradon, 21.12.2026
 // ============================================================
 declare(strict_types=1);
 require __DIR__ . '/layout.php';

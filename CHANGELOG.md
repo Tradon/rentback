@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen an rentback.
 
+## v1.6.0 – 23.12.2026
+
+- **Token mit Guthaben („Fake-Coins")**: eigene Tabelle unter den leeren Konten – Name, Symbol
+  (Helius DAS), Menge, Mint, Kaution. Bekannte Werte-Token (USDC, USDT, TRUMP, wSOL …) grün markiert.
+- **Verbrennen & Schließen**: ausgewählte Token werden verbrannt und ihr Konto in derselben
+  Transaktion geschlossen (max. 8 je Transaktion). Gebühr wie beim Einsammeln: **10 % der zurückgeholten
+  Kaution**, in derselben Transaktion. Verbrannte Konten erscheinen in der Historie.
+- Zusammenfassung nach dem Verbrennen: Liste der Token/Mengen und der zurückgeholte Betrag.
+- Gebühren- und FAQ-Seite ergänzt: Gebühr beim Verbrennen; nicht verbrennbar sind Token mit
+  „permanent delegate", eingefrorene Konten und NFTs aus Sammlungen.
+- **NFT-Seite** (`nfts.php`): normale NFTs mit Kaution, Sammlungsschutz, Zählung von cNFTs.
+- Startseite: Ergebnis → leere Konten → Schaltflächen → Guthaben-Konten → Überschuss.
+- `robots.txt`: Datenschutzseite wieder für Suchmaschinen freigegeben.
+- Link-Vorschaubild (`og-image.png`) und Open-Graph-Angaben.
+
 ## v1.5.0 – 21.12.2026
 
 - Zahlungsseite akzeptiert jetzt auch **Wallet-Adressen** (nicht nur .sns-Namen) –

@@ -51,6 +51,33 @@ rb_seite_start('faq', 'Häufige Fragen',
   </details>
 
   <details class="faq">
+    <summary>Kann ich jedes Token verbrennen?</summary>
+    <p>Nein. Manche Token lassen sich nicht vernichten: Konten mit einer <strong>permanenten
+     Bevollmächtigung</strong> („permanent delegate") oder eingefrorene Konten lehnt das Programm ab.
+     In dem Fall bleibt das Konto bestehen und die Kaution bleibt gebunden. NFTs, die zu einer Sammlung
+     gehören, sind bei uns grundsätzlich gesperrt.</p>
+  </details>
+
+  <details class="faq">
+    <summary>Kostet das Verbrennen etwas?</summary>
+    <p>Ja, wie beim Einsammeln: 10 % der zurückgeholten Kaution, als Überweisung in derselben
+     Transaktion. Dazu kommt die Netzwerkgebühr der Blockchain (wenige Tausendstel SOL).</p>
+  </details>
+
+  <details class="faq">
+    <summary>Was ist der Zahlungslink?</summary>
+    <p>Mit dem <a href="/pay.php">Zahlungslink</a> wird aus einem .sns-Namen oder einer Wallet-Adresse
+     ein fertiger Zahlungslink mit QR-Code. Das ist praktisch, wenn die Wallet den Namen beim Senden
+     nicht auflöst – der Link enthält die aufgelöste Adresse und funktioniert deshalb überall.</p>
+  </details>
+
+  <details class="faq">
+    <summary>Kann ich damit auch ohne .sns-Namen zahlen lassen?</summary>
+    <p>Ja. Gib einfach eine Wallet-Adresse ein – daraus entsteht derselbe Link mit QR-Code.
+     Der Dienst ist kostenlos und ohne Anmeldung nutzbar.</p>
+  </details>
+
+  <details class="faq">
     <summary>Wie lange dauert das Schließen?</summary>
     <p>Bei bis zu 15 Konten pro Transaktion: wenige Sekunden. Bei sehr vielen Konten bestätigst du
      mehrere Transaktionen nacheinander.</p>

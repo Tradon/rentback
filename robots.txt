@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /api.php
-Disallow: /datenschutz.php
 Sitemap: https://rentback.sprys.de/sitemap.xml

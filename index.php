@@ -49,6 +49,31 @@ rb_seite_start('rechner', 'SOL zurückholen – leere Token-Konten schließen',
 
     <div class="liste" id="liste"></div>
 
+    <p style="margin-top:18px">
+      <button class="btn" id="einsammeln" disabled>SOL einsammeln</button>
+      <button class="btn zweit" id="neu" style="margin-left:8px">aktualisieren</button>
+    </p>
+
+    <div id="burn-box" hidden style="margin-top:18px">
+      <h2 style="text-align:left">Konten mit Guthaben (Fake-Coins)</h2>
+      <p class="klein" style="text-align:left">Konten, auf denen noch Token liegen. Zum Schließen muss das Guthaben
+         vorher <strong>verbrannt</strong> werden – das ist endgültig. Bitte nur anklicken, was wirklich Müll ist.</p>
+      <div class="liste" style="max-height:200px">
+        <table id="burn-tabelle">
+          <thead><tr><th></th><th>Token</th><th style="text-align:right">Menge</th><th style="text-align:right">Kaution</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p style="margin-top:12px">
+        <button class="btn zweit" id="burn-auswahl" type="button" disabled>Ausgewählte verbrennen &amp; schließen</button>
+      </p>
+      <p class="klein" id="burn-hinweis" hidden>In der Vorschau sind die Häkchen gesperrt – zum Verbrennen bitte oben die Wallet verbinden.</p>
+      <p class="klein" style="margin-top:8px;text-align:left">
+        Namen und Symbole lassen sich kopieren – entscheidend ist die <strong>Mint-Adresse</strong>.
+        Grün markiert sind bekannte Werte-Token (z. B. USDC, TRUMP): nicht verbrennen.
+      </p>
+    </div>
+
     <div id="ueberschuss-box" hidden style="margin-top:18px">
       <h2 style="text-align:left">Konten mit Überschuss (Token-2022)</h2>
       <p class="klein" style="text-align:left">Seit September 2026 ist die Mindestmiete gesunken. Ältere
@@ -61,10 +86,6 @@ rb_seite_start('rechner', 'SOL zurückholen – leere Token-Konten schließen',
       </p>
     </div>
 
-    <p style="margin-top:18px">
-      <button class="btn" id="einsammeln" disabled>SOL einsammeln</button>
-      <button class="btn zweit" id="neu" style="margin-left:8px">aktualisieren</button>
-    </p>
     <div class="meldung" id="status"></div>
   </div>
 
@@ -78,7 +99,7 @@ rb_seite_start('rechner', 'SOL zurückholen – leere Token-Konten schließen',
 
 <script type="module">
 import { PublicKey, Transaction, SystemProgram, TransactionInstruction } from 'https://esm.sh/@solana/web3.js@1.95.3';
-import { createCloseAccountInstruction } from 'https://esm.sh/@solana/spl-token@0.4.9';
+import { createCloseAccountInstruction, createBurnInstruction } from 'https://esm.sh/@solana/spl-token@0.4.9';
 import { transact } from 'https://esm.sh/@solana-mobile/mobile-wallet-adapter-protocol-web3js@2';
 
 /* Wallet-Anbieter: Phantom, Solflare oder generisch (Tradon, 11.12.2026) */
@@ -121,9 +142,11 @@ let wallet = null;
 let daten = null;
 let walletVorhanden = null;
 let datenWallet = null;   // für welche Adresse liegen die Daten vor
+let nftDatenKonten = null; // Konten mit Guthaben (für die Gebührenberechnung)
 
 function zeige(text, klasse) {
   statusEl.textContent = text;
+  statusEl.style.whiteSpace = 'pre-line';
   statusEl.className = 'meldung ' + (klasse || '');
 }
 function sol(lamports) { return (lamports / 1e9).toFixed(6).replace('.', ',') + ' SOL'; }
@@ -145,7 +168,7 @@ async function rpcAufruf(methode, params) {
 
 async function warteAufBestaetigung(sig) {
   for (let i = 0; i < 30; i++) {
-    const r = await rpcAufruf('getSignatureStatuses', [[sig], { searchTransactionHistory: false }]);
+    const r = await rpcAufruf('getSignatureStatuses', [[sig], { searchTransactionHistory: true }]);
     const st = r.value?.[0];
     if (st?.confirmationStatus === 'confirmed' || st?.confirmationStatus === 'finalized') { return true; }
     if (st?.err) { throw new Error('Transaktion fehlgeschlagen: ' + JSON.stringify(st.err)); }
@@ -243,14 +266,6 @@ andereBtn?.addEventListener('click', async () => {
 });
 
 async function pruefen(erzwingen = false) {
-  // Schon geprüft (z. B. in der Vorschau) -> keine neue Abfrage verbrauchen
-  if (!erzwingen && daten && datenWallet === wallet) {
-    zeige('');
-    document.getElementById('einsammeln').disabled = false;
-    document.getElementById('einsammeln').title = '';
-    document.getElementById('ergebnis').hidden = false;
-    return;
-  }
   zeige('Konten werden geprüft …');
   document.getElementById('einsammeln').disabled = true;
   const a = await api('konten', { wallet });
@@ -271,15 +286,25 @@ async function pruefen(erzwingen = false) {
   const t = document.getElementById('liste');
   if (!a.anzahl) {
     t.innerHTML = '<table><tr><td style="padding:14px">Keine leeren Konten gefunden – hier ist alles aufgeräumt. 🎉</td></tr></table>';
-    zeige('');
-    return;
+  } else {
+    let html = '<table><thead><tr><th>Token</th><th>Standard</th><th style="text-align:right">Kaution</th></tr></thead><tbody>';
+    for (const k of a.konten) {
+      html += `<tr><td class="mono">${k.mint.slice(0,4)}…${k.mint.slice(-4)}</td>
+        <td>${k.standard}</td><td style="text-align:right">${sol(k.lamports)}</td></tr>`;
+    }
+    t.innerHTML = html + '</tbody></table>';
   }
-  let html = '<table><thead><tr><th>Token</th><th>Standard</th><th style="text-align:right">Kaution</th></tr></thead><tbody>';
-  for (const k of a.konten) {
-    html += `<tr><td class="mono">${k.mint.slice(0,4)}…${k.mint.slice(-4)}</td>
-      <td>${k.standard}</td><td style="text-align:right">${sol(k.lamports)}</td></tr>`;
-  }
-  t.innerHTML = html + '</tbody></table>';
+  zeige('');
+  fuelleBurnBox(a, false);
+
+  fuelleUeberschuss(a);
+
+  document.getElementById('einsammeln').disabled = false;
+  document.getElementById('einsammeln').title = '';
+  zeige('');
+}
+
+function fuelleUeberschuss(a) {
   const uebBox = document.getElementById('ueberschuss-box');
   if (uebBox) {
     const liste = a.ueberschuss || [];
@@ -292,13 +317,103 @@ async function pruefen(erzwingen = false) {
       uebBox.hidden = true;
     }
   }
-
-  document.getElementById('einsammeln').disabled = false;
-  document.getElementById('einsammeln').title = '';
-  zeige('');
 }
 
+
 document.getElementById('neu').addEventListener('click', () => { if (wallet) pruefen(true); });
+
+/* Guthaben verbrennen und Konto schließen */
+document.getElementById('burn-auswahl')?.addEventListener('click', async () => {
+  if (!wallet) return;
+  const provider = walletAnbieter();
+  const gew = Array.from(document.querySelectorAll('.burn-wahl:checked'));
+  if (!gew.length) return;
+  const kurzerPlan = gew.map((c) => `• ${c.dataset.titel || 'Token'} — ${c.dataset.menge || '?'}`).join('\n');
+  if (!confirm(`${gew.length} Konto/Konten verbrennen? Das Guthaben wird endgültig vernichtet:\n\n${kurzerPlan}\n`)) return;
+
+  const btn = document.getElementById('burn-auswahl');
+  btn.disabled = true;
+  try {
+    if (!mwaAktiv) {
+      if (!provider) { throw new Error('Keine Wallet verbunden'); }
+      if (!provider.publicKey) { await provider.connect(); }
+      const verbunden = provider.publicKey ? provider.publicKey.toString() : null;
+      if (verbunden !== wallet) {
+        throw new Error('Die verbundene Wallet passt nicht zur geprüften Adresse');
+      }
+    }
+
+    let erledigt = 0;
+    let kautionSumme = 0;
+    let gebuehrSumme = 0;
+    const verbranntListe = [];
+    for (let i = 0; i < gew.length; i += 8) {
+      const gruppe = gew.slice(i, i + 8);
+      const tx = new Transaction();
+      let kaution = 0;
+      for (const c of gruppe) {
+        const k = (nftDatenKonten || []).find((x) => x.pubkey === c.dataset.pubkey);
+        if (k) { kaution += k.lamports; }
+        tx.add(createBurnInstruction(
+          new PublicKey(c.dataset.pubkey), new PublicKey(c.dataset.mint),
+          new PublicKey(wallet), BigInt(c.dataset.roh), [],
+          new PublicKey(c.dataset.programm)));
+        tx.add(createCloseAccountInstruction(
+          new PublicKey(c.dataset.pubkey), new PublicKey(wallet), new PublicKey(wallet),
+          [], new PublicKey(c.dataset.programm)));
+      }
+      // 10 % Servicegebühr der zurückgeholten Kaution (wie beim Einsammeln)
+      const geb = Math.floor(kaution * (daten.gebuehr || 10) / 100);
+      kautionSumme += kaution;
+      gebuehrSumme += geb;
+      if (geb > 0 && daten.treasury) {
+        tx.add(SystemProgram.transfer({
+          fromPubkey: new PublicKey(wallet),
+          toPubkey: new PublicKey(daten.treasury),
+          lamports: geb,
+        }));
+      }
+      const bh = await rpcAufruf('getLatestBlockhash', [{ commitment: 'finalized' }]);
+      tx.feePayer = new PublicKey(wallet);
+      tx.recentBlockhash = bh.value.blockhash;
+      const signiert = mwaAktiv ? await mwaSignieren(tx) : await provider.signTransaction(tx);
+      const roh = signiert.serialize();
+      let binaer = '';
+      for (let j = 0; j < roh.length; j++) { binaer += String.fromCharCode(roh[j]); }
+      const sig = await rpcAufruf('sendTransaction', [btoa(binaer), { encoding: 'base64', skipPreflight: false, maxRetries: 5 }]);
+      zeige('⏳ Transaktion gesendet (' + sig.slice(0, 10) + '…), warte auf Bestätigung …', '');
+      await warteAufBestaetigung(sig);
+
+      // In die öffentliche Historie aufnehmen (wie beim Einsammeln)
+      try {
+        await api('melden', {
+          wallet,
+          anzahl: String(gruppe.length),
+          lamports: String(kaution),
+          signatur: sig,
+        });
+      } catch (e) { /* Statistik ist optional */ }
+
+      erledigt += gruppe.length;
+      for (const c of gruppe) {
+        const zeile = `• ${c.dataset.titel || 'Token'} — ${c.dataset.menge || '?'}`;
+        verbranntListe.push(zeile);
+      }
+    }
+    verbranntListe.sort();
+    const netto = Math.max(0, kautionSumme - gebuehrSumme);
+    const bericht = '✅ ' + erledigt + ' Konten verbrannt und geschlossen\n'
+      + '💰 zurück: ' + sol(netto) + ' (nach ' + (daten.gebuehr || 10) + ' % Gebühr = ' + sol(gebuehrSumme) + ')\n'
+      + verbranntListe.join('\n');
+    await pruefen(true);
+    zeige(bericht, 'ok');
+  } catch (e) {
+    console.error('burn', e);
+    const z = (e && e.stack) ? e.stack.split('\n').slice(1, 3).join(' ⏎ ') : '';
+    zeige('❌ ' + (e.message || e) + (z ? ' — ' + z.slice(0, 160) : ''), 'fehler');
+    btn.disabled = false;
+  }
+});
 
 /* Überschuss abheben – WithdrawExcessLamports (nur Token-2022, Anweisung 38) */
 document.getElementById('ueberschuss-abheben')?.addEventListener('click', async () => {
@@ -366,6 +481,40 @@ document.getElementById('pruefen-fremd')?.addEventListener('click', async () => 
   wallet = walletVorhanden;
 });
 
+/* Füllt den Abschnitt "Konten mit Guthaben" – readonly=true in der Vorschau (ohne Verbindung) */
+function fuelleBurnBox(a, readonly) {
+  nftDatenKonten = a.gefuellt || [];
+  const burnBox = document.getElementById('burn-box');
+  if (!burnBox) { return; }
+  const liste = a.gefuellt || [];
+  const tbody = document.querySelector('#burn-tabelle tbody');
+  tbody.innerHTML = '';
+  if (!liste.length) { burnBox.hidden = true; return; }
+  burnBox.hidden = false;
+  for (const k of liste) {
+    const tr = document.createElement('tr');
+    const ticker = (k.symbol || '').trim();
+    const name = (k.name || '').trim();
+    const titel = name && ticker ? `${name} (${ticker})` : (name || ticker || (k.mint.slice(0,4) + '…' + k.mint.slice(-4)));
+    tr.innerHTML = `<td><input type="checkbox" class="burn-wahl" data-pubkey="${k.pubkey}"
+         data-mint="${k.mint}" data-roh="${k.roh}" data-programm="${k.programm}"
+         data-titel="${titel.replace(/"/g, '&quot;').replace(/</g, '&lt;')}" data-menge="${String(k.menge).replace(/"/g, '')}" ${readonly ? 'disabled' : ''}></td>
+      <td><strong style="${k.wertvoll ? 'color:#22c55e' : ''}">${titel.replace(/</g, '&lt;')}</strong>
+        ${k.wertvoll ? '<span class="klein" style="color:#22c55e"> · Wert – nicht verbrennen</span>' : ''}
+        <div class="klein mono">${k.mint.slice(0,4)}…${k.mint.slice(-4)} · ${k.standard}</div></td>
+      <td style="text-align:right">${k.menge}${ticker ? ' ' + ticker.replace(/</g, '&lt;') : ''}</td>
+      <td style="text-align:right">${sol(k.lamports)}</td>`;
+    tbody.appendChild(tr);
+  }
+  document.querySelectorAll('.burn-wahl').forEach((c) => c.addEventListener('change', () => {
+    document.getElementById('burn-auswahl').disabled =
+      document.querySelectorAll('.burn-wahl:checked').length === 0;
+  }));
+  document.getElementById('burn-auswahl').disabled = true;
+  const h = document.getElementById('burn-hinweis');
+  if (h) { h.hidden = !readonly; }
+}
+
 function zeigeVorschau(a, adresse) {
   document.getElementById('ergebnis').hidden = false;
   document.getElementById('geprueft').textContent = a.geprueft;
@@ -389,6 +538,7 @@ function zeigeVorschau(a, adresse) {
   }
   document.getElementById('einsammeln').disabled = true;
   document.getElementById('einsammeln').title = 'Zum Einsammeln muss die Wallet verbunden sein';
+  fuelleBurnBox(a, true);
   zeige('Vorschau für ' + adresse.slice(0, 4) + '…' + adresse.slice(-4) +
         ' – zum Einsammeln oben „Wallet verbinden" antippen.', '');
 }
@@ -477,6 +627,13 @@ document.getElementById('einsammeln').addEventListener('click', async () => {
       document.getElementById('st-sol').textContent = (st.sol).toFixed(4).replace('.', ',') + ' SOL';
     }
   } catch (e) { /* still */ }
+})();
+/* Testaufruf: index.php?wallet=... startet die Vorschau automatisch */
+(function () {
+  const q = new URLSearchParams(location.search);
+  if (!q.get('wallet')) { return; }
+  document.getElementById('pruef-adresse').value = q.get('wallet');
+  document.getElementById('pruefen-fremd').click();
 })();
 </script>
 <?php rb_seite_ende(); ?>

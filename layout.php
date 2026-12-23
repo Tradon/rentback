@@ -1,19 +1,19 @@
 <?php
 // ============================================================
 // layout.php – gemeinsames Gerüst für alle rentback-Seiten
-// Reiterleiste, Karte, Fußzeile. Heinrich, 11.12.2026
+// Reiterleiste, Karte, Fußzeile. Tradon, 11.12.2026
 // ============================================================
 declare(strict_types=1);
 
 /** Reiter: key => [Beschriftung, Datei] */
 $REITER = [
     'rechner'    => ['Rechner',    '/'],
+    'nfts'       => ['NFTs',       '/nfts.php'],
+    'zahlung'    => ['Zahlung',    '/pay.php'],
     'sicherheit' => ['Sicherheit', '/sicherheit.php'],
     'gebuehren'  => ['Gebühren',   '/gebuehren.php'],
     'faq'        => ['FAQ',        '/faq.php'],
     'historie'   => ['Historie',   '/historie.php'],
-    'zahlung'    => ['Zahlung',    '/pay.php'],
-    'sprache'    => ['DE/EN',      '#'],
 ];
 
 function rb_reiter(string $aktiv): void
@@ -46,6 +46,19 @@ function rb_seite_start(string $aktiv, string $titel, string $beschreibung = '',
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#141a2e">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rentback">
+<meta property="og:title" content="<?= htmlspecialchars($titel, ENT_QUOTES) ?> | rentback.sprys.de">
+<meta property="og:description" content="<?= htmlspecialchars($beschreibung, ENT_QUOTES) ?>">
+<meta property="og:url" content="https://rentback.sprys.de<?= htmlspecialchars($_SERVER['REQUEST_URI'] ?? '/', ENT_QUOTES) ?>">
+<meta property="og:image" content="https://rentback.sprys.de/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="de_DE">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="<?= htmlspecialchars($titel, ENT_QUOTES) ?> | rentback.sprys.de">
+<meta name="twitter:description" content="<?= htmlspecialchars($beschreibung, ENT_QUOTES) ?>">
+<meta name="twitter:image" content="https://rentback.sprys.de/og-image.png">
 <?php if ($aktiv === 'rechner'): ?>
 <script type="application/ld+json">
 {

@@ -107,6 +107,7 @@ if ($aktion === 'konten') {
     ];
 
     $leer = [];
+    $gefuellt = [];
     $gesamt = 0;
     $anzahl = 0;
     foreach ($programme as $pid => $label) {
@@ -121,7 +122,22 @@ if ($aktion === 'konten') {
             $menge = (float)($info['tokenAmount']['uiAmount'] ?? 0);
             $zustand = (string)($info['state'] ?? 'initialized');
             $lamports = (int)($konto['account']['lamports'] ?? 0);
-            if ($menge > 0 || $zustand === 'frozen') { continue; }
+            if ($menge > 0 || $zustand === 'frozen') {
+                if ($menge > 0 && $zustand !== 'frozen'
+                    && (int)($info['tokenAmount']['decimals'] ?? 0) > 0) {   // NFTs (decimals 0) stehen auf der NFT-Seite
+                    $gefuellt[] = [
+                        'pubkey' => $konto['pubkey'],
+                        'mint' => (string)$info['mint'],
+                        'lamports' => $lamports,
+                        'programm' => $pid,
+                        'standard' => $label,
+                        'menge' => $menge,
+                        'roh' => (string)($info['tokenAmount']['amount'] ?? '0'),
+                        'decimals' => (int)($info['tokenAmount']['decimals'] ?? 0),
+                    ];
+                }
+                continue;
+            }
             $leer[] = [
                 'pubkey'    => $konto['pubkey'],
                 'mint'      => (string)$info['mint'],
@@ -131,6 +147,40 @@ if ($aktion === 'konten') {
             ];
             $gesamt += $lamports;
         }
+    }
+
+    // ---- Namen/Symbole der gefüllten Konten holen (DAS getAssetBatch) ----
+    if (!empty($gefuellt)) {
+        $ids = array_values(array_unique(array_column($gefuellt, 'mint')));
+        $batches = [];
+        foreach (array_chunk($ids, 100) as $teil) {
+            $r2 = rpc($key, 'getAssetBatch', ['ids' => $teil]);
+            foreach (($r2['result'] ?? []) as $it) {
+                $md = $it['content']['metadata'] ?? [];
+                $batches[(string)$it['id']] = [
+                    'name' => (string)($md['name'] ?? ''),
+                    'symbol' => (string)($md['symbol'] ?? ''),
+                ];
+            }
+        }
+        // Bekannte Werte-Token markieren (grün in der Oberfläche) – nicht verbrennen!
+        $wertvoll_mints = [
+            'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',   // USDC
+            'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',   // USDT
+            'So11111111111111111111111111111111111111112',    // Wrapped SOL
+            '6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN',   // TRUMP
+            'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn',   // JitoSOL
+            'mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So',    // mSOL
+            'bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1',    // bSOL
+            'cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij',    // cbBTC
+        ];
+        foreach ($gefuellt as &$g) {
+            $info = $batches[$g['mint']] ?? null;
+            $g['name'] = $info['name'] ?? '';
+            $g['symbol'] = $info['symbol'] ?? '';
+            $g['wertvoll'] = in_array($g['mint'], $wertvoll_mints, true);
+        }
+        unset($g);
     }
 
     // ---- Überschuss (Excess Rent) bestimmen ----
@@ -207,6 +257,7 @@ if ($aktion === 'konten') {
         'geprueft'  => $anzahl,
         'lamports'  => $gesamt,
         'sol'       => $gesamt / 1e9,
+        'gefuellt' => $gefuellt,
         'ueberschuss' => $ueberschuss,
         'ueberschuss_summe' => array_sum(array_column($ueberschuss, 'ueberschuss')),
         'treasury'  => $TREASURY,
@@ -232,6 +283,108 @@ if ($aktion === 'resolve') {
         exit;
     }
     echo json_encode($d);
+    exit;
+}
+
+
+/* NFTs einer Wallet auflisten (Helius DAS) – mit Token-Konto und Kaution */
+if ($aktion === 'nfts') {
+    $wallet = trim((string)($_POST['wallet'] ?? $_GET['wallet'] ?? ''));
+    if (!preg_match('/^[1-9A-HJ-NP-Za-km-z]{32,44}$/', $wallet)) {
+        echo json_encode(['ok' => false, 'fehler' => 'Ungültige Wallet-Adresse.']);
+        exit;
+    }
+    $key = trim((string)@file_get_contents($KEY_DATEI));
+
+    // Token-Konten der Wallet (für Kaution und ATA-Adresse je Mint)
+    $konten = [];
+    foreach (['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' => 'SPL',
+              'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' => 'Token-2022'] as $pid => $label) {
+        $r = rpc($key, 'getTokenAccountsByOwner', [$wallet, ['programId' => $pid], ['encoding' => 'jsonParsed']]);
+        foreach (($r['result']['value'] ?? []) as $k) {
+            $info = $k['account']['data']['parsed']['info'] ?? null;
+            if (!$info) { continue; }
+            $konten[(string)$info['mint']] = [
+                'ata' => (string)$k['pubkey'], 'lamports' => (int)$k['account']['lamports'],
+                'programm' => $pid, 'standard' => $label,
+                'menge' => (float)($info['tokenAmount']['uiAmount'] ?? 0),
+                'decimals' => (int)($info['tokenAmount']['decimals'] ?? 0),
+            ];
+        }
+    }
+
+    $r = rpc($key, 'getAssetsByOwner', ['ownerAddress' => $wallet, 'page' => 1, 'limit' => 200]);
+    if (!$r || !isset($r['result']['items'])) {
+        echo json_encode(['ok' => false, 'fehler' => 'NFT-Liste nicht abrufbar.']);
+        exit;
+    }
+
+    $nfts = [];
+    $cnfts = 0;
+    $cnft_liste = [];
+    foreach ($r['result']['items'] as $it) {
+        $iface = (string)($it['interface'] ?? '');
+        if (!in_array($iface, ['V1_NFT', 'ProgrammableNFT'], true)) { continue; }
+        if (!empty($it['compression']['compressed'])) {
+            $cnfts++;
+            if (count($cnft_liste) < 30) {
+                $comp = $it['compression'];
+                $pr = rpc($key, 'getAssetProof', ['id' => (string)$it['id']]);
+                $p = $pr['result'] ?? null;
+                if ($p && isset($p['proof']) && is_array($p['proof'])) {
+                    $cnft_liste[] = [
+                        'id' => (string)$it['id'],
+                        'name' => (string)($it['content']['metadata']['name'] ?? ''),
+                        'tree' => (string)($comp['tree'] ?? ''),
+                        'leaf_id' => (int)($comp['leaf_id'] ?? 0),
+                        'data_hash' => (string)($comp['data_hash'] ?? ''),
+                        'creator_hash' => (string)($comp['creator_hash'] ?? ''),
+                        'owner' => (string)($it['ownership']['owner'] ?? ''),
+                        'root' => (string)($p['root'] ?? ''),
+                        'node_index' => (int)($p['node_index'] ?? 0),
+                        'proof' => $p['proof'],
+                    ];
+                }
+            }
+            continue;
+        }
+        $mint = (string)$it['id'];
+        $k = $konten[$mint] ?? null;
+        $meta = $it['content']['metadata'] ?? [];
+        $coll = null; $verifiziert = false;
+        foreach (($it['grouping'] ?? []) as $g) {
+            if (($g['group_key'] ?? '') === 'collection') { $coll = (string)$g['group_value']; }
+        }
+        // Collection-Verifizierung über creators/royalty lässt sich hier nicht sicher sagen ->
+        // verified nur, wenn grouping vorhanden ist und der Collection-Mint in unserem Besitz? nein:
+        // wir setzen verified = true nur bei vorhandener grouping (Mitglied einer Collection).
+        $verifiziert = $coll !== null;
+        $bild = '';
+        foreach (($it['content']['links'] ?? []) as $lk => $lv) { if ($lk === 'image') { $bild = (string)$lv; } }
+        $nfts[] = [
+            'mint' => $mint,
+            'name' => (string)($meta['name'] ?? ''),
+            'bild' => $bild,
+            'collection' => $coll,
+            'in_collection' => $verifiziert,
+            'ist_sammlung' => in_array($mint, ['CirYMCugsed1dfZYHfr8xAXbeCiAqCDxh7dZnkE8F5LZ',
+                                                'Bvo5LNZkbmRnNYLpuuSsnA6nR1pUyTSAswyLYCYmMKrg'], true),
+            'ata' => $k['ata'] ?? null,
+            'lamports' => $k['lamports'] ?? 0,
+            'programm' => $k['programm'] ?? null,
+            'standard' => $k['standard'] ?? null,
+        ];
+    }
+    usort($nfts, fn($a, $b) => $b['lamports'] <=> $a['lamports']);
+
+    echo json_encode([
+        'ok' => true,
+        'nfts' => $nfts,
+        'anzahl' => count($nfts),
+        'cnfts' => $cnfts,
+        'cnft_liste' => $cnft_liste,
+        'kaution_summe' => array_sum(array_column($nfts, 'lamports')),
+    ]);
     exit;
 }
 
